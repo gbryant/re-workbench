@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# ghidra-dev — launch the custom-compiled Ghidra (12.3-DEV, master + PR #9990) that triage.py
+# uses, NOT the Homebrew build on PATH. Projects that triage generates
+# (work/<proj>/tree.ghidra-12.3-DEV/p.gpr) are written by this engine and the older Homebrew
+# GUI refuses to open them, so open them with this.
+#
+# Usage:
+#   ghidra-dev                      # just launch the GUI (its own project chooser)
+#   ghidra-dev <project>            # open the project triage made for <project>
+#                                   #   (bare name, name-prefix, work/<dir>, or a path to it)
+#   ghidra-dev /path/to/thing.gpr   # open a specific .gpr
+#   ghidra-dev ...anything...       # passed through to ghidraRun unchanged
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+GHIDRA_RUN="$ROOT/vendor/ghidra-12.3-dev/ghidra_12.3_DEV/ghidraRun"
+GHIDRA_DIR="$(dirname "$GHIDRA_RUN")"
+WORK="$ROOT/work"
+
+if [[ ! -x "$GHIDRA_RUN" ]]; then
+  echo "custom Ghidra not found at: $GHIDRA_RUN" >&2
+  echo "(expected the vendored build from ghidra-toolchain; is vendor/ present?)" >&2
+  exit 1
+fi
+
+# The vendored 12.3-DEV build needs a newer JDK than the Homebrew shim provides (its
+# application.java.min=25, vs Homebrew ghidra's 21). The vendored ghidraRun does NOT set JAVA_HOME,
+# so without this the launcher dies "Failed to find a supported JDK". Pick the lowest installed
+# Homebrew openjdk@N >= the build's minimum (mirrors export_tree.py setup_env). Respect a JAVA_HOME
+# the caller already exported.
+if [[ -z "${JAVA_HOME:-}" ]]; then
+  MIN="$(sed -n 's/^application\.java\.min=\([0-9][0-9]*\).*/\1/p' "$GHIDRA_DIR/Ghidra/application.properties" 2>/dev/null)"
+  MIN="${MIN:-21}"
+  for n in $(ls -d /opt/homebrew/opt/openjdk@* 2>/dev/null | sed 's#.*/openjdk@##' | sort -n); do
+    if [[ "$n" -ge "$MIN" ]]; then
+      cand="/opt/homebrew/opt/openjdk@$n/libexec/openjdk.jdk/Contents/Home"
+      if [[ -x "$cand/bin/java" ]]; then export JAVA_HOME="$cand"; break; fi
+    fi
+  done
+  if [[ -z "${JAVA_HOME:-}" ]]; then
+    echo "ghidra-dev: Ghidra $GHIDRA_DIR needs Java >= $MIN but none found under /opt/homebrew/opt/openjdk@N" >&2
+    echo "  install one:  brew install openjdk@$MIN" >&2
+    exit 1
+  fi
+fi
+
+# Resolve a project .gpr for a single bare-name / dir argument; otherwise pass args through.
+resolve_gpr() {
+  local tok="$1" dir=""
+  # already a .gpr file?
+  if [[ "$tok" == *.gpr && -f "$tok" ]]; then echo "$tok"; return 0; fi
+  # a project/work dir, or a tree.* dir?
+  if [[ -d "$tok" ]]; then dir="$tok"
+  elif [[ -d "$WORK/$tok" ]]; then dir="$WORK/$tok"
+  else
+    # bare name or name-prefix -> single work/<tok>* match
+    local matches=( "$WORK/$tok"-* )
+    if [[ -d "${matches[0]:-}" && ${#matches[@]} -eq 1 ]]; then dir="${matches[0]}"
+    elif [[ -d "$WORK/$tok" ]]; then dir="$WORK/$tok"; fi
+  fi
+  [[ -n "$dir" ]] || return 1
+  # find the .gpr under the project (prefer the newest tree.ghidra-* export)
+  local gpr
+  gpr="$(find "$dir" -maxdepth 3 -name '*.gpr' 2>/dev/null | sort | tail -1)"
+  [[ -n "$gpr" ]] || return 1
+  echo "$gpr"
+}
+
+if [[ $# -eq 1 && "${1:0:1}" != "-" ]]; then
+  if gpr="$(resolve_gpr "$1")"; then
+    echo "opening project: $gpr" >&2
+    exec "$GHIDRA_RUN" "$gpr"
+  fi
+  # fall through: not a resolvable project, hand the arg to Ghidra as-is
+fi
+
+exec "$GHIDRA_RUN" "$@"

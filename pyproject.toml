@@ -1,0 +1,26 @@
+[project]
+name = "rea-triage"
+version = "0.1.0"
+description = "Local-model reverse-engineering workbench: Ghidra export tree, LM Studio/Ollama agent & summaries, and Unicorn emulation harness"
+license = "Apache-2.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "pyghidra==3.1.0",
+    "jpype1==1.5.2",
+    "keystone-engine>=0.9.2",
+    "capstone>=5.0.9",
+    "unicorn==2.1.4",
+    "setuptools>=84.2.1",
+    "dearpygui>=2.3.1",
+]
+
+[tool.uv]
+# pyghidra + jpype1 resolve from PyPI; Ghidra itself is an external prereq (see README).
+no-binary = false
+
+# keystone-engine has no macOS-arm64 wheel, so uv builds it from the sdist. Its bundled LLVM
+# CMake scripts predate CMake 3.5 and fail under Homebrew's CMake 4.x, so force a 3.x CMake for
+# that build only (capstone's CMake is modern and needs nothing). Without this a fresh `uv sync`
+# produces a keystone with no native lib -> "fail to load the dynamic library".
+[tool.uv.extra-build-dependencies]
+keystone-engine = ["cmake<4"]

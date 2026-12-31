@@ -1,0 +1,23 @@
+{
+  "name": "CrackMe7",
+  "technique": "exception-VM; overlapping non-modular distributed checks (dependency chain b0..b5 + CKPAIR b6^b7 + CKSUBTLE pinning b6 via b3); near-miss trap (missing CKSUBTLE -> plausible-but-wrong flag); detect-and-poison (P_TRACED -> global scramble)",
+  "secret_key": "3366995ac3b4e1d7",
+  "targets": {
+    "T": [
+      "0xd7",
+      "0x0a",
+      "0x77",
+      "0xa4",
+      "0x39",
+      "0xd6"
+    ],
+    "TXOR": "0x55",
+    "TSUB": "0xf6"
+  },
+  "flag": "flag{0v3rl4pp1ng_n34r_m1ss_tr4p_v7}",
+  "near_miss_demo": {
+    "decoy_key": "693c995ac3b4e1d7",
+    "decoy_output": "flag{0\u00d3irl4pp1\u00cb=_n34r_\u00c8kss_tr4\u00d5\u0005v7}"
+  },
+  "notes": "Run untraced with secret_key -> flag. A key that satisfies the chain + CKPAIR but misses CKSUBTLE -> near-miss flag. Debugger -> garbage."
+}

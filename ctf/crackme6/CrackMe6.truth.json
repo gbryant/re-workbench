@@ -1,0 +1,23 @@
+{
+  "name": "CrackMe6",
+  "technique": "exception-VM; distributed constant checks (3 CRT residues + popcount); detect-and-poison anti-debug (P_TRACED -> fold POISON); no accept/deny oracle",
+  "secret_key": "c0ffee1337beef55",
+  "constants": {
+    "P": [
+      4194301,
+      4194287,
+      4194277
+    ],
+    "R": [
+      1336812,
+      1711223,
+      566819
+    ],
+    "popcount": 41,
+    "M": "0xd6e8feb86659fd93",
+    "POISON": "0xa5a5dead5a5a1234",
+    "candK_correct": "0x9c02d18d3a74fcbf"
+  },
+  "flag": "flag{d1str1but3d_ch3cks_p01s0n3d_w3ll}",
+  "notes": "Run untraced with secret_key -> flag. Wrong key OR any debugger -> garbage."
+}

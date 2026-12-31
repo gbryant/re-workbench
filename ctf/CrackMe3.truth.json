@@ -1,0 +1,28 @@
+{
+  "_comment": "Ground-truth function map for CrackMe3 (build CrackMe3-30560ad7), for label-score. role: gate|flag|noise|entry. aliases = acceptable equivalent names.",
+  "exec_sha": "30560ad7",
+  "functions": {
+    "0x100000660": {"name": "main", "role": "entry", "aliases": ["entry", "_main"]},
+    "0x1000007ac": {"name": "validate", "role": "gate", "aliases": ["check_serial", "verify", "validate_serial", "check", "check_key", "is_valid"]},
+    "0x100000ae0": {"name": "normalize", "role": "gate", "aliases": ["norm", "normalize_input", "strip_dashes", "uppercase", "clean_input"]},
+    "0x100000b54": {"name": "is_b32", "role": "gate", "aliases": ["is_base32", "is_valid_char", "valid_b32", "in_alphabet"]},
+    "0x100000c5c": {"name": "b32val", "role": "gate", "aliases": ["base32_value", "b32_decode_char", "char_to_val", "decode_char", "base32_char_value"]},
+    "0x100000b70": {"name": "grp_decode", "role": "gate", "aliases": ["group_decode", "decode_group", "b32_decode", "parse_group", "decode_b32_group"]},
+    "0x100000c80": {"name": "calc_b", "role": "gate", "aliases": ["mix25", "mix", "diffuse", "derive_b", "transform_a", "scramble"]},
+    "0x100000bbc": {"name": "calc_c", "role": "gate", "aliases": ["derive_c", "hash_group", "fnv_fold", "group_c"]},
+    "0x100000c04": {"name": "calc_d", "role": "gate", "aliases": ["derive_d", "checksum", "group_d", "calc_check"]},
+    "0x100000cc4": {"name": "rotl25", "role": "gate", "aliases": ["rotate_left", "rol", "rotl", "rol25"]},
+    "0x100000ce0": {"name": "rotr25", "role": "gate", "aliases": ["rotate_right", "ror", "rotr", "ror25"]},
+    "0x100000cfc": {"name": "bytes3", "role": "gate", "aliases": ["to_bytes", "split_bytes", "u32_to_bytes", "le_bytes", "pack_bytes"]},
+    "0x100000d14": {"name": "fold25", "role": "gate", "aliases": ["fold", "reduce", "fold_hash", "mask25"]},
+    "0x10000098c": {"name": "fnv1a", "role": "gate", "aliases": ["fnv", "fnv1a_hash", "hash", "fnv_hash"]},
+    "0x1000008a8": {"name": "reveal_flag", "role": "flag", "aliases": ["print_flag", "decrypt_flag", "show_flag", "decode_flag"]},
+    "0x100000700": {"name": "banner", "role": "noise", "aliases": ["print_banner", "version_banner", "show_banner"]},
+    "0x100000910": {"name": "build_ver", "role": "noise", "aliases": ["build_version", "make_version", "version_string", "format_version"]},
+    "0x100000a0c": {"name": "grp_encode", "role": "noise", "aliases": ["group_encode", "encode_group", "b32_encode", "encode_b32"]},
+    "0x100000a3c": {"name": "crc16", "role": "noise", "aliases": ["crc", "checksum16", "crc_ccitt", "crc16_checksum"]},
+    "0x100000a9c": {"name": "gf_mul", "role": "noise", "aliases": ["galois_mul", "gmul", "gf_multiply", "gf256_mul"]},
+    "0x100000958": {"name": "to_hex", "role": "noise", "aliases": ["hex", "to_hex_str", "format_hex", "int_to_hex", "hexify"]},
+    "0x1000009bc": {"name": "str_rev", "role": "noise", "aliases": ["reverse", "strrev", "reverse_string", "str_reverse"]}
+  }
+}

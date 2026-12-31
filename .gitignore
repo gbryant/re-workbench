@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtualenvs — recreate with `uv sync`
+.venv/
+.venv-gui/
+.venv-dev/
+
+# Vendored Ghidra toolchain (large; see memory ghidra-toolchain-location).
+# Kept outside the repo and referenced from its original location / a symlink.
+# No trailing slash so a `vendor` symlink is ignored too, not just a real dir.
+vendor
+
+# Per-binary analysis artifacts — regenerate via `triage.py extract <app>`
+# No trailing slash so a `work` symlink is ignored too, not just a real dir.
+work
+
+# GUI runtime state
+.workbench_layout*.ini
+
+# Capture / session data
+tools/zap-sessions/
+http-serve/*.jsonl
+http-serve/*.pem
+http-serve/*.key
+
+# Crack-output artifacts (not source)
+forged-key/
+license.sig
+license.sig.*
+
+# macOS
+.DS_Store
+
+# Compiled sample
+/temperature

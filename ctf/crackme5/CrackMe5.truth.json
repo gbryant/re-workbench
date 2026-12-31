@@ -1,0 +1,26 @@
+{
+  "name": "CrackMe5",
+  "technique": "exception-driven VM (SVE-trap EXC_BAD_INSTRUCTION handler) keygen-me; HOTP-style nonce; poison-the-well flag (no accept/deny oracle)",
+  "constants": {
+    "K64": "0x9e3779b97f4a7c15",
+    "K64_2": "0xc2b2ae3d27d4eb4f",
+    "M": "0xff51afd7ed558ccd",
+    "MINV": "0x4f74430c22a54005",
+    "R": 17
+  },
+  "flag": "flag{3xcept10n_vm_h0tp_k3yg3n}",
+  "examples": [
+    {
+      "nonce": 0,
+      "code": "aa786e2bfebcb7aa"
+    },
+    {
+      "nonce": 4919,
+      "code": "942d563f5d3f141a"
+    },
+    {
+      "nonce": 3735928559,
+      "code": "298b5d5978883058"
+    }
+  ]
+}

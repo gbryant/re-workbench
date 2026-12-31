@@ -1,0 +1,134 @@
+# CrackMe — an Objective-C patching CTF
+
+A tiny license-check crackme used to exercise the full `triage.py` workflow
+end to end: **export → locate → disassemble → patch → repack/sign → run**.
+
+## The challenge
+
+`CrackMe.app` takes a license key as its first argument. A correct key prints a
+flag; anything else prints `ACCESS DENIED`.
+
+```
+$ ctf/CrackMe.app/Contents/MacOS/CrackMe wrongkey
+... ACCESS DENIED            (exit 1)
+```
+
+It is built to resist the easy shortcuts, so the tool is actually needed:
+
+- **The key is never stored.** `check_license()` compares a **djb2 hash** of the
+  input against a constant (`0xbf5c6e4`), so there is no literal to read and
+  recovering a preimage is impractical.
+- **The flag is XOR-encoded** (each byte `^ 0x42`) and only decoded at runtime on
+  success — so `strings` reveals neither the flag nor the key.
+
+Intended solve: **patch the check** rather than guess the key.
+
+Source: [`crackme.m`](crackme.m). Built with:
+
+```
+clang -arch arm64 -fobjc-arc -framework Foundation -O1 crackme.m -o CrackMe.app/Contents/MacOS/CrackMe
+codesign -f -s - CrackMe.app
+```
+
+(The real key happens to be `sup3rs3cr3t`, kept out of this README's way — passing
+it also prints the flag, but finding it from the binary is the hard path.)
+
+## Solve with the tool
+
+The project workflow: `extract` makes `work/CrackMe-<sha>/` (snapshot + Ghidra tree),
+addressed below by the bare name `CrackMe`.
+
+```sh
+# 1. Start a project from the app bundle (snapshot + thin + Ghidra decompile-all)
+python3 triage.py extract ctf/CrackMe.app
+
+# 2. Find the decision point
+python3 triage.py find CrackMe "GRANTED|DENIED"
+#   -> strings "ACCESS GRANTED" / "ACCESS DENIED"; entry() at 0x100000660 branches on
+#      _check_license (0x1000006e4), calling _print_flag (0x100000720) on success.
+
+# 3. Read the check (pseudocode + assembly)
+cat work/CrackMe-*/tree/fn/0x1000006e4.c        # djb2 loop, `return h == 0xbf5c6e4`
+python3 triage.py disasm CrackMe 0x1000006e4
+#   ... ldrb w8,[x0] ; cbz w8,... ; (hashes, then) cmp w9,w8 ; cset w0,eq ; ret
+
+# 4. Record a named patch that forces check_license true. Give the INSTRUCTIONS, not bytes —
+#    the tool assembles them for the binary's arch (no hand-encoding). `asm` previews the bytes.
+python3 triage.py patch CrackMe bypass 0x1000006e4             # dry-run: shows current bytes
+python3 triage.py asm   CrackMe "mov w0, #1; ret"             # -> 20 00 80 52 c0 03 5f d6 (optional check)
+python3 triage.py patch CrackMe bypass 0x1000006e4 "mov w0, #1; ret"
+python3 triage.py patches CrackMe                              # review the collection
+#   (raw hex still works too: patch CrackMe bypass 0x1000006e4 "20 00 80 52 c0 03 5f d6")
+#
+#   Several edits at once, in one command, from a spec (or '-' for stdin):
+#     echo '{"edits":[{"at":"0x1000006e4","asm":"mov w0, #1; ret","note":"force true"}]}' \
+#       | python3 triage.py patch CrackMe bypass --from -
+#   The `ask` agent can also author (write_patch) and build (build_patch) a patch itself —
+#   all writes stay inside work/CrackMe-<sha>/ (patches/ and out/); the original is untouched.
+
+# 5. Build it: apply the patch to the snapshot and re-sign the bundle
+python3 triage.py build CrackMe bypass
+
+# 6. Run the patched app with ANY key
+work/CrackMe-*/out/bypass/CrackMe.app/Contents/MacOS/CrackMe anything
+#   -> ACCESS GRANTED
+#      flag{0bjc_r3v3rs3_4nd_p4tch}
+```
+
+## The patch
+
+| | |
+|---|---|
+| Function | `_check_license` @ `0x1000006e4` (file offset `0x6e4`, `__text`) |
+| Before | `08 00 40 39 88 01 00 34` → `ldrb w8,[x0]` / `cbz w8,...` |
+| After | `20 00 80 52 c0 03 5f d6` → `mov w0,#1` / `ret` |
+| Effect | `check_license()` returns true for any input; `main` still requires an argument, then prints the flag |
+
+**Flag:** `flag{0bjc_r3v3rs3_4nd_p4tch}`
+
+## Layout
+
+```
+ctf/
+├── README.md              this file
+├── crackme.m              challenge source
+└── CrackMe.app            original (unpatched) bundle
+
+work/CrackMe-<sha>/
+├── project.json           manifest (bundle, exec, arch, codesign, src_sha)
+├── original/CrackMe.app   pristine snapshot (build starts from here)
+├── tree/                  Ghidra export (fn/*.c, asm/*.s.gz, layout.tsv, INDEX.tsv, ...)
+├── patches/bypass.json    named patch: the recorded byte edits
+└── out/bypass/CrackMe.app patched + ad-hoc-signed bundle (prints the flag)
+```
+
+## Siblings — a graded suite
+
+Each raises the bar on a different skill; all are ad-hoc signed and self-contained.
+
+- **CrackMe #1** (`crackme.m`) — patch-me. djb2-hash check, XOR'd flag. Intended solve:
+  patch the compare.
+- **CrackMe #2** (`crackme2.m`, `CrackMe2.md`) — challenge/response keygen-me. 32-bit LCG
+  challenge + rolling XOR response; flag decrypts with a key recovered from your response.
+- **CrackMe #3** (`crackme3.m`, `CrackMe3.md`) — larger reversing exercise.
+- **CrackMe #4** (`crackme4.m`, `CrackMe4.md`) — easier sibling of #2 (8-bit LCG, plain
+  byte-wise XOR) after #2 proved too hard for local models to hand-trace.
+- **CrackMe #5** (`crackme5/`, `CrackMe5.md`) — **exception-driven VM keygen-me.** The
+  license transform runs as planted SVE instructions (undefined on Apple Silicon) that
+  trap into a self-installed Mach `EXC_BAD_INSTRUCTION` handler — off the call graph,
+  disassembles as vector math, poison-the-well flag (no accept/deny oracle). Mirrors a
+  commercial disassembler's protection. Lives in its own dir because it needs `mig`
+  (`build.sh` regenerates everything).
+- **CrackMe #6** (`crackme6/`, `CrackMe6.md`) — **distributed checks + detect-and-poison.**
+  Escalation of #5: the single secret key is pinned by several scattered VM ops (three CRT
+  residues + a popcount) with no per-check oracle, so a partial solve gives a
+  plausible-but-wrong key → garbage; and a VM op checks `P_TRACED` and silently folds POISON
+  into the key under a debugger (correct key still yields garbage while traced). Intended
+  solve: recover the VM ISA, read the constraints, CRT-solve for the key, run clean.
+- **CrackMe #7** (`crackme7/`, `CrackMe7.md`) — **the near-miss trap.** Sibling of #6 with
+  **overlapping, non-modular** checks (a dependency chain over `b0..b5`, plus `CKPAIR`
+  `b6^b7==TXOR` that under-determines the top pair and a subtle `CKSUBTLE` that pins `b6` via
+  `b3`). Failing a check corrupts only localized bytes, so a solver who misses `CKSUBTLE`
+  decrypts to a flag that is mostly right with a few wrong chars — plausible, but wrong. Wrong
+  key or any debugger → full garbage. Solve: recover the ISA, solve the chain, don't miss the
+  subtle check, run clean.

@@ -146,6 +146,24 @@ Launch the dockable GUI with `uv run --locked tools/workbench.py` for the
 Project panel, model picker, search, and analysis panels. Historical notes in
 `docs/` may refer to local tools or older interfaces.
 
+### Included CrackMe suite
+
+The repo ships seven original, source-included Apple Silicon arm64 challenges in
+[`ctf/`](ctf/README.md) (prebuilt `.app` bundles, build scripts, and grading
+oracles — `extract` snapshots only the binary so solutions stay out of `work/`):
+
+- **#1–#4 (benchmarked above):** branch patching (`CrackMe`), 32-bit LCG +
+  rolling-XOR keygen (`CrackMe2`), stripped 4-group base32 serial construction
+  with ~20 decoy routines (`CrackMe3`), and an 8-bit LCG/XOR sibling
+  (`CrackMe4`).
+- **#5–#7 (exception-VM open ceiling):** planted undefined SVE instructions that
+  trap into a self-installed Mach `EXC_BAD_INSTRUCTION` VM — escalating from an
+  off-graph keygen (`CrackMe5`) to distributed CRT checks + `P_TRACED`
+  detect-and-poison anti-debug (`CrackMe6`) and an overlapping near-miss trap
+  where a partial solve decrypts a plausible-looking-but-wrong flag
+  (`CrackMe7`). Spoiler-free player notes live in
+  [`ctf/dist/README.md`](ctf/dist/README.md).
+
 ## Development
 
 Run `uv run --locked python -m unittest discover -s tests -v` for offline tests.

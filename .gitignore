@@ -34,5 +34,6 @@ license.sig.*
 # macOS
 .DS_Store
 
-# Compiled sample
+# Compiled sample & generated CTF dist bundles
 /temperature
+/ctf/dist/build/

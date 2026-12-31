@@ -65,15 +65,15 @@ codesign -f -s - CrackMe2.app
 
 ```sh
 # 1. Start a project (snapshot + Ghidra decompile-all)
-python3 triage.py extract ctf/CrackMe2.app
+uv run --locked triage.py extract ctf/CrackMe2.app
 
 # 2. Read the keygen — it decompiles cleanly, symbols intact
 cat work/CrackMe2-*/tree/fn/*_expected_response*.c   # the rolling transform
-python3 triage.py disasm CrackMe2 _expected_response
+uv run --locked triage.py disasm CrackMe2 _expected_response
 
-# 3. Ask a local model to reverse it and answer a seed
-python3 triage.py ask CrackMe2 "Reverse the response algorithm. For the challenge printed by
-  './CrackMe2 1234', what is the correct response? Give it as 16 hex chars." --models coder
+# 3. Ask a local model to reverse it and answer a seed (run `triage.py models` for specs)
+uv run --locked triage.py ask CrackMe2 "Reverse the response algorithm. For the challenge printed by
+  './CrackMe2 1234', what is the correct response? Give it as 16 hex chars." --models lms:<model-key>
 
 # 4. Check its answer
 work/CrackMe2-*/original/CrackMe2.app/Contents/MacOS/CrackMe2 1234 <model-response>

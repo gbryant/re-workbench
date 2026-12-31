@@ -10,8 +10,8 @@ as ground truth instead of taking the model's word for it.
 
 It works as a CLI (`triage.py`, `export_tree.py`, `triage_emu.py`) and as a
 dockable GUI (`tools/workbench.py`), and ships with self-contained CrackMe
-targets (`ctf/`) and evaluation write-ups (`docs/`). Interfaces and project
-format may change.
+targets ([`ctf/`](ctf/README.md)) and evaluation write-ups
+([`docs/`](docs/eval-2026-12-19.md)). Interfaces and project format may change.
 
 ## What local models actually do with it
 

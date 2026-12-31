@@ -47,17 +47,17 @@ codesign -f -s - CrackMe3.app
 ## Solve / explore with the tool
 
 ```sh
-python3 triage.py extract ctf/CrackMe3.app
+uv run --locked triage.py extract ctf/CrackMe3.app
 
 # The gate is reachable from entry(): the function whose return decides GRANTED/DENIED.
 cat work/CrackMe3-*/tree/fn/0x100000660.c      # entry/main -> calls banner, validate, reveal_flag
 
 # Noise triage: ask the model to find the decision point and ignore the decorative helpers.
-python3 triage.py ask CrackMe3 "entry() calls three functions. Which one is the license check,
-  and which are noise? Then explain the three relations the check enforces." --models coder
+uv run --locked triage.py ask CrackMe3 "entry() calls three functions. Which one is the license check,
+  and which are noise? Then explain the three relations the check enforces." --models lms:<model-key>
 
 # Naming exploration: hand it ONE anonymous function and ask for a name + purpose.
-python3 triage.py ask CrackMe3 "What does FUN_100000c5c do? Propose a concise function name." --models coder
+uv run --locked triage.py ask CrackMe3 "What does FUN_100000c5c do? Propose a concise function name." --models lms:<model-key>
 ```
 
 ## Ground truth (grading — kept in `ctf/` only)

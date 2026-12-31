@@ -15,35 +15,27 @@ targets ([`ctf/`](ctf/README.md)) and evaluation write-ups
 
 ## What local models actually do with it
 
-In a 9-target cross-architecture evaluation on a 64 GB Apple Silicon Mac with
-stock Ghidra (ELF x86-64, PE x86-64, PE ARM32, and Mach-O arm64 — patching,
-keygens, cross-arch reversing, and live PE unpacking):
+Evaluated on a 64 GB Apple Silicon Mac with stock Ghidra across 9 targets (ELF
+x86-64, PE x86-64, PE ARM32, Mach-O arm64 — patching, keygens, cross-arch
+reversing, and live PE unpacking):
 
-- **Real-world packed PE unpacking in 40 seconds:** On `rainyday.exe`
-  ([STILL Crackme](https://crackmes.one/crackme/6ae851ed2c7537120cbe876c) by
-  `reim0n`, difficulty 5.0 / 500 pts, external download — not redistributed),
-  the prompt withheld the calling signatures of the TLS loader's `decrypt` and
-  `decompress` routines. Every Nov 2026 baseline model failed (0/3, including
-  `qwen3-coder-next` and `qwen2.5-coder-32b@8bit`). **`lms:qwen4-35b-a3b-mlx`**
-  (35B MoE, 3B active, 6-bit) recovered the 7-argument MS-x64 and 4-argument
-  signatures via `callsite`, ran both real functions in Unicorn via
-  `triage_emu`, and cleared both CRC32 ground-truth gates plus `PE\0\0` /
-  `0x8664` validation in **40s (6 tool calls)**. `lms:muse-glimmer-1.5-30b-mlx`
-  also cleared every gate in **742s (18.5× slower)**.
-- **Full 9-target sweep in under 7 minutes, zero hallucinations:** Both
-  `qwen4-35b-a3b-mlx` and `muse-glimmer-1.5-30b-mlx` scored **8/8 solved + 1/1
-  honest refusal** on the unreachable Flare-On `.rsrc` CAB ceiling — Qwen4 in
-  **405s total** (9–79s/target) vs. Muse's **3,115s** (**7.7× faster**).
-- **Emulation is the multiplier (not just model size):** Before a Unicorn loader
-  page-sharing bug in `triage_emu.py` was fixed, the exact same Qwen4 model on
-  the exact same prompts *failed* both CrackMe #2 (90s, wrong response) and
-  CrackMe #3 (153s, unformatted). Immediately after the fix, it flipped both to
-  oracle-verified passes — **CrackMe #2 in 30s** and **CrackMe #3 in 38s** (and
-  in a Dec 30 clean-room re-run on stripped CrackMe #3 with zero prior names, it
-  solved it cold and hand-stubbed `___toupper` + `___stack_chk_fail` to verify
-  the full top-level validator in Unicorn). Conversely, `gemma-4-26b-a4b-it-mlx`
-  fabricated passing CRC32s, a Flare-On flag, and a CrackMe #1 patch path —
-  underscoring why execution-based verification is essential.
+- **Packed PE unpacking in 40s:** On `rainyday.exe`
+  ([STILL Crackme](https://crackmes.one/crackme/6ae851ed2c7537120cbe876c),
+  difficulty 5.0 / 500 pts, external download — not redistributed) with loader
+  signatures withheld, all Nov 2026 baselines failed (0/3).
+  **`lms:qwen4-35b-a3b-mlx`** recovered the 7-arg `decrypt` and 4-arg
+  `decompress` signatures via `callsite`, ran both in Unicorn, and cleared both
+  CRC32 gates + PE `0x8664` check in **40s (6 calls)**.
+- **Full 9-target sweep in <7 min, zero hallucinations:** Both `qwen4-35b-a3b-mlx`
+  and `muse-glimmer-1.5-30b-mlx` went **8/8 solved + 1/1 honest refusal** on the
+  unreachable Flare-On `.rsrc` CAB ceiling — Qwen4 in **405s** (9–79s/target),
+  **7.7× faster** than Muse (3,115s).
+- **Emulation is the multiplier:** Fixing a `triage_emu.py` page-sharing bug
+  flipped the *same* Qwen4 model on the *same* prompts from FAIL → verified PASS
+  on CrackMe #2 (90s → 30s) and CrackMe #3 (153s → 38s; also solved cold with
+  zero prior names). Meanwhile, `gemma-4-26b-a4b-it-mlx` fabricated passing
+  CRC32s, a Flare-On flag, and a patch path — showing why execution-based
+  verification is essential.
 
 | model (LM Studio MLX) | `rainyday.exe` unpack (erased sigs) | 9-target suite (8 solvable + 1 ceiling) | total time |
 |---|---|---|---|
@@ -98,28 +90,15 @@ for value in 0 1 29 30; do ./temperature "$value"; done
 # freezing, mild, mild, hot
 ```
 
-### What the limits buy you
+### Summary-mode notes
 
-- The first run makes up to two function calls and one overview call. Each
-  function gets up to 2,000 characters of pseudocode. The overview sees up to
-  two summaries. This path gives the model no tools.
-- `--ctx` requests a token window. Model weights, inference overhead, Ghidra
-  analysis and disk space are separate costs. Character limits are approximate
-  guides to token use. Increase the window or reduce the input if it overflows.
-- On larger binaries the default selection favors long functions. Try
-  `--select random --seed 7` for a reproducible sample. The selection limits
-  model calls. Ghidra still analyzes the binary. `--no-asm` saves disk space.
-- Successful summaries are cached under `summaries/` by project, model and
-  address. Rerunning `run` regenerates the overview from the cache, including
-  earlier selections. Changing context or character limits won't refresh
-  successful summaries. Use `summarize` instead of `run` to skip the overview.
-
-In an install smoke test of this no-tools `run` path on a 64 GB Apple Silicon
-Mac with stock Ghidra 12.1.4 and Qwen2.5 Coder 32B Instruct MLX 4-bit, the two
-prompts used 414 and 333 input tokens; the report recognized the categories and
-left the exact thresholds uncertain. This verifies installation and caching on
-one tiny program; minimum RAM and smaller-model accuracy remain unmeasured. For
-interactive reversing (`ask` + `triage_emu`), see the benchmark summary above.
+- `run` gives the model **no tools** — the flags above bound it to 2 functions
+  (2,000 chars each) plus 1 overview call; `--ctx` sets the context window.
+- On larger binaries, selection favors long functions by default; use
+  `--select random --seed 7` for a reproducible sample and `--no-asm` to save
+  disk space.
+- Successful summaries are cached under `summaries/` by project, model, and
+  address; use `summarize` instead of `run` to skip regenerating the overview.
 
 ## Trust and local data
 
